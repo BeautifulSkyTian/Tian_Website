@@ -1,0 +1,72 @@
+.preview {
+  container-type: inline-size;
+  aspect-ratio: 1.9;
+  display: grid;
+  place-items: center;
+  position: relative;
+  overflow: hidden;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+}
+
+.preview small {
+  position: absolute;
+  bottom: 10px;
+  right: 12px;
+  font: 550 11px "Geist Variable", sans-serif;
+  background: #ffffffde;
+  color: #4e4a43;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.mock-window {
+  background: #fff;
+  width: 57cqw;
+  padding: 3.4cqw;
+  border-radius: 2.5cqw;
+  box-shadow: 0 2cqw 5cqw #2020381a, 0 .2cqw .4cqw #2020381a;
+  font-size: 2.7cqw;
+  font-weight: 500;
+  color: #24263b;
+}
+
+.mock-window :is(b, div) {
+  display: flex;
+  align-items: center;
+  gap: 2cqw;
+}
+
+.mock-window b {
+  font-size: 3.4cqw;
+  margin-bottom: 1.6cqw;
+  letter-spacing: -.035em;
+}
+
+.mock-window svg { width: 4.4cqw; height: 4.4cqw; }
+.mock-window div { padding-block: 2.1cqw; }
+.mock-window div + div { border-top: 1px solid #ebedf3; }
+.mock-window div span, .plan b :last-child { margin-left: auto; }
+
+.orion { background: #c8d8f5; }
+.research { width: 66cqw; transform: rotate(-3deg); }
+.research svg { color: #3963b1; }
+.research div:last-child { background: #eef4ff; padding-inline: 1.5cqw; color: #234785; border-radius: 1cqw; }
+
+.ai-chat { background: #e2d8f6; }
+.chat { width: 63cqw; transform: rotate(2deg); }
+.chat svg { color: #7f57bb; }
+.chat p { background: #f2eef8; padding: 1.4cqw 2.5cqw; border-radius: 2cqw; line-height: 1.4; width: fit-content; }
+.chat p:first-of-type { margin-left: auto; background: #69469c; color: white; }
+.chat span { display: flex; align-items: center; gap: 1cqw; margin-block: 2cqw; color: #68488e; font-size: 2.3cqw; }
+.chat span svg { width: 3cqw; }
+
+.foodgie { background: #d6e7cc; }
+.groceries { transform: rotate(3deg); color: #264539; }
+.groceries svg { color: #3b965e; }
+.groceries div:first-of-type svg { color: #d74141; }
+.groceries div:nth-of-type(2) svg { color: #ea8528; }
+.playlistify { background: #fbdbaf; }
+.playlist { width: 62cqw; transform: rotate(-3deg); background: #2f2a42; color: white; font-size: 2.3cqw; }
+.playlist > svg { display: block; width: 100%; height: auto; margin-block: 2cqw; }
+.playlist b svg, .playlist span { color: #f8c570; }

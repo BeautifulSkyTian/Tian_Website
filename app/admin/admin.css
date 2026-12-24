@@ -1,0 +1,402 @@
+.cms {
+  padding-block: 36px 90px;
+}
+.cms h1 {
+  font-size: clamp(30px, 5vw, 45px);
+}
+.cms h2 {
+  font-size: 24px;
+  margin: 14px 0;
+}
+.cms .row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 18px;
+}
+.cms nav {
+  padding-bottom: 20px;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 36px;
+}
+.cms nav form {
+  margin-left: auto;
+}
+.cms a:not(.primary) {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  text-decoration-color: #bfab79;
+}
+.cms [aria-current],
+.cms summary {
+  color: var(--accent);
+  font-weight: 650;
+}
+.cms p {
+  margin-block: 12px;
+}
+.cms button,
+.cms .primary {
+  min-height: 42px;
+  border: 1px solid #c3b89f;
+  padding: 8px 14px;
+  border-radius: 9px;
+  font: inherit;
+  font-size: 15px;
+}
+.cms button:hover {
+  border-color: var(--accent);
+}
+.cms .primary {
+  display: inline-block;
+  color: var(--panel);
+  background: var(--ink);
+  font-weight: 600;
+}
+.cms button:disabled {
+  opacity: 0.58;
+  cursor: wait;
+}
+.cms .entry {
+  display: grid;
+  gap: 10px;
+  padding: 22px;
+  margin-block: 16px;
+  overflow-wrap: anywhere;
+}
+.cms .entry p {
+  max-width: 74ch;
+  margin: 0;
+}
+.cms small,
+.cms [role="status"] {
+  color: var(--muted);
+}
+.cms [role="alert"] {
+  color: #99390e;
+}
+.cms .assets {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr));
+  gap: 18px;
+}
+.cms .entry img,
+.cms .library img {
+  object-fit: contain;
+}
+.cms.login {
+  max-width: 440px;
+  padding-top: 10vh;
+}
+.cms.login form {
+  margin-top: 24px;
+  padding: 28px;
+}
+.cms label:not(.row) {
+  display: grid;
+  gap: 6px;
+  margin-block: 14px;
+  font-weight: 550;
+  font-size: 15px;
+}
+.cms :is(input:not([type="checkbox"]), textarea) {
+  border-radius: 8px;
+  border: 1px solid #beb5a2;
+  background: var(--panel);
+  color: var(--ink);
+  padding: 10px;
+  min-width: 0;
+  width: 100%;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 400;
+}
+.cms textarea {
+  resize: vertical;
+}
+.cms .source {
+  min-height: 50vh;
+  font-family: monospace;
+}
+.cms .split {
+  display: grid;
+  gap: 32px;
+  grid-template-columns: 1fr 1fr;
+  align-items: start;
+}
+.cms fieldset {
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.cms .review {
+  min-width: 0;
+  position: sticky;
+  top: 12px;
+  max-height: 80vh;
+  overflow: auto;
+}
+.cms .review .job {
+  grid-template-columns: auto 1fr;
+}
+.cms .review :is(.when, .responsibilities) {
+  grid-column: 1/-1;
+  text-align: left;
+}
+.cms .save {
+  position: sticky;
+  bottom: 0;
+  background: var(--paper);
+  padding-block: 16px;
+  border-top: 1px solid var(--line);
+  margin-top: 20px;
+}
+.cms .library summary {
+  cursor: pointer;
+  margin-block: 12px;
+}
+@media (max-width: 800px) {
+  .cms .split {
+    grid-template-columns: 100%;
+    gap: 12px;
+  }
+  .cms .review {
+    position: static;
+    max-height: none;
+  }
+  .cms .entry {
+    padding: 16px;
+  }
+}
+/* Native modal handles focus containment and background interaction. */
+html:has(.confirmation:modal) {
+  overflow: hidden;
+}
+.cms .confirmation {
+  --tone: var(--accent);
+  --badge: #ffedb7;
+  width: min(448px, calc(100% - 32px));
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  margin: auto;
+  padding: clamp(20px, 5vw, 28px);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow:
+    0 18px 64px #281e1030,
+    0 4px 12px #281e100d;
+  overflow-wrap: anywhere;
+}
+.confirmation::backdrop {
+  background: rgb(37 31 21 / 44%);
+}
+.cms .confirmation[data-severity="warning"] {
+  --tone: #8d4b0a;
+  --badge: #ffe5c3;
+}
+.cms .confirmation[data-severity="destructive"] {
+  --tone: #a52d24;
+  --badge: #ffe6df;
+}
+.cms .confirmation-notice:not(:empty) {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(480px, 90vw);
+  overflow-wrap: anywhere;
+  background: var(--ink);
+  color: var(--panel);
+  border-radius: 12px;
+  padding: 12px 18px;
+  box-shadow: 0 4px 16px #281e1026;
+  pointer-events: none;
+}
+.confirmation-heading {
+  display: flex;
+  gap: 14px;
+  align-items: flex-start;
+}
+.confirmation-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 46px;
+  height: 46px;
+  border-radius: 14px;
+  color: var(--tone);
+  background: var(--badge);
+}
+.cms .confirmation h2 {
+  display: block;
+  margin: 0 0 3px;
+  font-size: clamp(20px, 5vw, 23px);
+  line-height: 1.2;
+  text-wrap: balance;
+}
+.confirmation h2::after {
+  content: none;
+}
+.confirmation-heading strong {
+  color: var(--tone);
+  font-size: 14px;
+}
+.cms .confirmation p {
+  margin: 18px 0 0;
+  font-size: 15px;
+}
+.confirmation-review {
+  margin-top: 18px;
+  background: var(--paper);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 14px 16px;
+  font-size: 14px;
+  color: var(--text);
+}
+.confirmation-review ul {
+  padding-left: 18px;
+}
+.confirmation-review li {
+  margin-top: 6px;
+  padding-left: 2px;
+}
+.confirmation-review li::marker {
+  color: var(--accent);
+}
+.confirmation-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 24px;
+}
+.confirmation-actions button {
+  min-height: 44px;
+}
+.confirmation-actions button:not(.primary):hover {
+  background: var(--paper);
+}
+.confirmation .primary {
+  border-color: transparent;
+  background: var(--yellow);
+  color: var(--ink);
+}
+.confirmation[data-severity="destructive"] .primary {
+  background: var(--tone);
+  color: white;
+}
+.confirmation .primary:hover {
+  border-color: transparent;
+  filter: brightness(0.95);
+}
+@media (max-width: 400px) {
+  .confirmation-actions button {
+    flex: 1 0 auto;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .confirmation[open] {
+    animation: confirm-in 145ms ease-out;
+  }
+  @keyframes confirm-in {
+    from {
+      opacity: 0;
+      transform: translateY(5px) scale(0.985);
+    }
+  }
+}
+/* Keep the paws on the fill edge by moving one element with its marker. */
+.cms-loader {
+  position: fixed;
+  inset: 0;
+  z-index: 30;
+  display: grid;
+  place-items: center;
+  background: var(--paper);
+  visibility: hidden;
+  pointer-events: none;
+}
+.cms-progress {
+  width: min(420px, 66vw);
+  text-align: center;
+}
+.cms-progress p {
+  margin: 0 0 88px;
+  font-size: clamp(20px, 4vw, 26px);
+  font-weight: 620;
+  letter-spacing: -0.035em;
+}
+.cms-progress .track {
+  height: 9px;
+  margin-bottom: 28px;
+}
+.cms-progress .track::before {
+  display: none;
+}
+.cms-fill {
+  position: relative;
+  height: 100%;
+  background: linear-gradient(90deg, var(--yellow), #eda52b);
+  border-radius: inherit;
+  width: 12%;
+}
+.cms-fill .marker {
+  left: 100%;
+}
+.cms-fill .idle {
+  display: none;
+}
+.cms-fill .marker .right {
+  display: block;
+  bottom: 1px;
+}
+.cms-loader[data-phase="pending"],
+.cms-loader[data-phase="complete"],
+.cms-shell[data-operation="idle"]:has(.cms-wait) .cms-loader {
+  visibility: visible;
+  pointer-events: auto;
+}
+.cms-loader[data-phase="pending"] .cms-fill,
+.cms-shell[data-operation="idle"]:has(.cms-wait) .cms-fill {
+  width: 90%;
+  transition: width 8s cubic-bezier(0.12, 0.78, 0.17, 1);
+}
+.cms-loader[data-phase="complete"] {
+  opacity: 0;
+  transition: opacity 105ms 90ms ease-in;
+  pointer-events: none;
+}
+.cms-loader[data-phase="complete"] .cms-fill {
+  width: 100%;
+  transition: width 140ms ease-out;
+}
+.cms-shell[data-operation="pending"] .cms-wait {
+  display: none;
+}
+@media (max-width: 520px) {
+  .cms-fill .marker .right {
+    width: 65px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cms-loader,
+  .cms-loader .cms-fill {
+    transition: none !important;
+  }
+  .cms-loader[data-phase="pending"] .cms-fill,
+  .cms-shell:has(.cms-wait) .cms-fill {
+    width: 50%;
+  }
+  .cms-fill .marker .right {
+    display: none;
+  }
+  .cms-fill .idle {
+    display: block;
+  }
+}

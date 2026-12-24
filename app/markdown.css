@@ -1,0 +1,74 @@
+.detail {
+  max-width: 850px;
+  padding-block: 40px 90px;
+}
+.detail .project {
+  margin-block: 26px;
+}
+.detail .project:hover {
+  transform: none;
+}
+.detail h1,
+.markdown h1 {
+  font-size: 2rem;
+}
+.markdown {
+  min-width: 0;
+  line-height: 1.75;
+  overflow-wrap: anywhere;
+  color: var(--text);
+}
+.markdown :is(h1, h2, h3, h4) {
+  margin: 1.4em 0 0.55em;
+  line-height: 1.2;
+  color: var(--ink);
+}
+.markdown h2 {
+  font-size: 1.5rem;
+  display: block;
+}
+.markdown h3 {
+  font-size: 1.25rem;
+}
+.markdown :is(p, ul, ol, pre, table) {
+  margin-block: 1em;
+}
+.markdown a {
+  color: var(--accent);
+  text-decoration: underline;
+}
+.markdown img {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin-inline: auto;
+}
+.markdown pre,
+.markdown table,
+.markdown .katex-display {
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
+}
+.markdown pre {
+  background: #302e27;
+  color: var(--paper);
+  padding: 16px;
+  border-radius: 12px;
+}
+.markdown code {
+  font-size: 0.93em;
+}
+.markdown table {
+  border-collapse: collapse;
+}
+.markdown :is(th, td) {
+  padding: 6px 12px;
+  border: 1px solid var(--line);
+}
+.markdown blockquote {
+  margin-left: 0;
+  padding-left: 16px;
+  border-left: 4px solid var(--yellow);
+}

@@ -7,6 +7,18 @@ from dotenv import load_dotenv
 load_dotenv(Path(__file__).resolve().parents[1] / ".env")
 
 
+def analytics_key():
+    key = os.getenv("ANALYTICS_INGEST_KEY", "")
+    if (
+        os.getenv("ANALYTICS_ENABLED") == "true"
+        and 43 <= len(key) <= 128
+        and key.isascii()
+        and all(c.isalnum() or c in "-_" for c in key)
+    ):
+        return key.encode("ascii")
+    return None
+
+
 def settings():
     url = os.getenv("SUPABASE_URL", "").rstrip("/")
     key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")

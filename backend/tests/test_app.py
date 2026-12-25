@@ -107,6 +107,9 @@ def test_authorization(token, status):
     assert r.status_code == status
     if status == 200:
         assert r.json() == {"id": USER}
+    assert call("GET", "/api/admin/monitoring/health", token).status_code == status
+    if status != 200:
+        assert call("GET", "/api/admin/monitoring/overview", token).status_code == status
 
 
 def test_all_admin_operations_have_independent_auth():

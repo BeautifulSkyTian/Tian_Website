@@ -117,5 +117,23 @@ def test_draft_to_public_and_archive(database):
                 "POST", "admin/experiences/" + job["id"] + "/publish", revision=1
             )
             assert len((await c.get("experiences")).json()) == 2
+            report = "admin/monitoring/overview"
+            assert (await c.get(report)).status_code == 401
+            await send("GET", report + "?range=9d", 422)
+            await send("GET", report + "?limit=101", 422)
+            result = await send("GET", report + "?range=30d&limit=2")
+            assert len(result["daily"]) == 30
+            assert result["daily"][0]["views"] is None
+            assert (
+                result["mean_ms"]
+                is result["error_percent"]
+                is result["requests"]
+                is None
+            )
+            assert result["health"]["database"] == "healthy"
+            assert len(result["activity"]) == 2
+            assert result["next_activity"] == result["activity"][-1]["id"]
+            older = await send("GET", report + "?activity=" + result["next_activity"])
+            assert older["activity"][0]["action"] == "delete"
 
     asyncio.run(scenario())

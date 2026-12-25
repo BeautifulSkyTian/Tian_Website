@@ -7,9 +7,10 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import ValidationError
 
-from . import content, media
+from . import analytics, content, media, monitoring
 from .gateway import Gateway, Problem
 from .models import Detail, Error, PublicExperience, PublicProject
+from .telemetry import Metrics, monitoring_worker
 from .tokens import SigningKeys
 
 errors = {
@@ -35,12 +36,16 @@ async def lifespan(app):
     ) as client:
         app.state.client = client
         app.state.signing_keys = SigningKeys(client)
-        yield
+        async with monitoring_worker(app):
+            yield
 
 
 app = FastAPI(title="Portfolio", responses=errors, lifespan=lifespan)
 app.include_router(content.router)
 app.include_router(media.router)
+app.include_router(monitoring.router)
+app.include_router(analytics.router)
+app.add_middleware(Metrics)
 
 
 @app.middleware("http")

@@ -9,11 +9,28 @@ for await (const line of readline.createInterface({ input: process.stdin })) {
   const { name, args, authenticated } = JSON.parse(line);
   try {
     await pg.exec("reset role");
+    if (name === "ingest") {
+      await pg.exec("set role portfolio_writer");
+      await pg.query("select portfolio_monitoring.ingest($1,$2,$3)", [
+        args.batch_id,
+        args.events,
+        args.analytics,
+      ]);
+      console.log(JSON.stringify({ result: true }));
+      continue;
+    }
     await pg.query("select set_config('request.jwt.claim.sub',$1,false)", [
       authenticated ? admin : "",
     ]);
     await pg.exec(authenticated ? "set role authenticated" : "set role anon");
-    if (!["edit_entry", "read_entries", "portfolio_admin"].includes(name))
+    if (
+      ![
+        "edit_entry",
+        "read_entries",
+        "portfolio_admin",
+        "monitoring_report",
+      ].includes(name)
+    )
       throw Error("Unexpected RPC");
     const params = Object.keys(args).map((key, i) => {
       if (!/^[a-z_]+$/.test(key)) throw Error("Unexpected parameter");

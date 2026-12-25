@@ -1,12 +1,12 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { authConfig } from "./lib/auth-config";
 
 export async function proxy(request: NextRequest) {
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+  const config = authConfig();
   let response = NextResponse.next({ request });
-  if (url && key) {
-    const supabase = createServerClient(url, key, {
+  if (config) {
+    const supabase = createServerClient(config.url, config.key, {
       cookieOptions: {
         httpOnly: true,
         sameSite: "lax",

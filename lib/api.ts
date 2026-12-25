@@ -5,6 +5,7 @@ export class ApiError extends Error {
   constructor(
     public status: number,
     public details: Failure,
+    public reason?: "invalid_configuration" | "backend_connection_failed",
   ) {
     super(details.message);
   }
@@ -21,7 +22,11 @@ export async function request(
     (process.env.NODE_ENV === "production" &&
       !/^https:\/\/|^http:\/\/(localhost|127\.0\.0\.1)(:|$)/.test(base))
   )
-    throw new ApiError(503, { message: "API is not configured." });
+    throw new ApiError(
+      503,
+      { message: "API is not configured." },
+      "invalid_configuration",
+    );
   const headers = new Headers(init.headers);
   if (token) headers.set("Authorization", "Bearer " + token);
   let response: Response;
@@ -34,9 +39,11 @@ export async function request(
       signal: AbortSignal.timeout(30000),
     });
   } catch {
-    throw new ApiError(503, {
-      message: "Service unavailable. Refresh to check saved changes.",
-    });
+    throw new ApiError(
+      503,
+      { message: "Service unavailable. Refresh to check saved changes." },
+      "backend_connection_failed",
+    );
   }
   if (!response.ok) {
     const error = await response.json().catch(() => null);

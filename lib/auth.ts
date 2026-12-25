@@ -3,14 +3,18 @@ import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { ApiError } from "./api";
+import { authConfig } from "./auth-config";
 
 export async function authClient() {
   const jar = await cookies();
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
-  if (!url || !key)
-    throw new ApiError(503, { message: "Sign-in is not configured." });
-  return createServerClient(url, key, {
+  const config = authConfig();
+  if (!config)
+    throw new ApiError(
+      503,
+      { message: "Sign-in is not configured." },
+      "invalid_configuration",
+    );
+  return createServerClient(config.url, config.key, {
     cookieOptions: {
       httpOnly: true,
       sameSite: "lax",
@@ -41,8 +45,7 @@ export async function adminToken() {
   // the project's cached JWKS and falls back to Auth when necessary.
   const { data, error } = await client.auth.getClaims(jwt);
   const claims = data?.claims;
-  const issuer =
-    process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, "") + "/auth/v1";
+  const issuer = authConfig()?.url + "/auth/v1";
   if (
     error ||
     !claims ||
@@ -56,8 +59,13 @@ export async function adminToken() {
     claims.is_anonymous === true ||
     typeof claims.sub !== "string" ||
     !/^[a-f\d]{8}(-[a-f\d]{4}){3}-[a-f\d]{12}$/i.test(claims.sub)
-  )
+  ) {
+    console.warn("admin_auth", {
+      stage: "claims",
+      reason: "invalid_or_expired_jwt",
+    });
     throw new ApiError(401, { message: "Sign in again." });
+  }
   // Every protected FastAPI endpoint checks current membership before use.
   return jwt;
 }

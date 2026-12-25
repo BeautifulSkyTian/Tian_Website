@@ -4,6 +4,9 @@ import { login } from "../session";
 
 const messages: Record<string, string> = {
   offline: "The sign-in service is unavailable. Try again shortly.",
+  limited: "Too many sign-in attempts. Wait a few minutes and try again.",
+  session: "Your session could not be verified. Please sign in again.",
+  backend: "The dashboard is unavailable. Try again shortly.",
   forbidden: "This account does not have administrator access.",
   credentials: "Check your sign-in details and try again.",
   logout: "Sign-out could not be confirmed. Please retry.",

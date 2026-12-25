@@ -1,11 +1,14 @@
 """Supabase ES256 access tokens. Cache public keys only, never identities."""
 
 import asyncio
+import logging
 from time import monotonic
 from uuid import UUID
 
 import httpx
 import jwt
+
+logger = logging.getLogger(__name__)
 
 
 class SigningKeys:
@@ -67,14 +70,25 @@ class SigningKeys:
             user = await remote_user()
             remote_id = UUID(user["id"])
             options["verify_signature"] = False
-        claims = jwt.decode(
-            token,
-            key,
-            algorithms=["ES256"],
-            issuer=issuer,
-            audience="authenticated",
-            options=options,
-        )
+
+        def decode():
+            return jwt.decode(
+                token,
+                key,
+                algorithms=["ES256"],
+                issuer=issuer,
+                audience="authenticated",
+                options=options,
+            )
+
+        try:
+            claims = decode()
+        except jwt.ImmatureSignatureError:
+            # A just-issued token may arrive before the local clock reaches
+            # iat. Wait once and repeat every check, including nbf and exp.
+            logger.warning("admin_auth stage=jwt reason=not_yet_valid retry=1")
+            await asyncio.sleep(1.25)
+            claims = decode()
         uid = UUID(claims["sub"])
         if (
             claims["role"] != "authenticated"

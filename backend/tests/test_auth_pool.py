@@ -1,6 +1,8 @@
 import asyncio
 import json
 import time
+from datetime import datetime, timezone
+from unittest.mock import AsyncMock, patch
 from uuid import uuid4
 
 import httpx
@@ -15,6 +17,49 @@ from fastapi import Request
 HOST = "https://fixture.invalid"
 ISSUER = HOST + "/auth/v1"
 USER = str(uuid4())
+
+
+def test_clock_skew_rechecks_signed_token_once(caplog):
+    private_key = ec.generate_private_key(ec.SECP256R1())
+    cache = SigningKeys(None)
+    cache.keys[ISSUER, "fixture"] = private_key.public_key()
+    cache.expires = time.monotonic() + 300
+    now = int(time.time())
+
+    def check(**changes):
+        token = jwt.encode(
+            {
+                "sub": USER,
+                "aud": "authenticated",
+                "iss": ISSUER,
+                "role": "authenticated",
+                "iat": now + 1,
+                "exp": now + 60,
+                **changes,
+            },
+            private_key,
+            algorithm="ES256",
+            headers={"kid": "fixture"},
+        )
+        with patch("jwt.api_jwt.datetime") as clock, patch("asyncio.sleep") as wait:
+            clock.now.side_effect = [
+                datetime.fromtimestamp(now + offset, tz=timezone.utc) for offset in (0, 1)
+            ]
+            try:
+                return asyncio.run(cache.verify(token, ISSUER, AsyncMock()))
+            finally:
+                wait.assert_awaited_once()
+                assert token not in caplog.text
+
+    assert str(check()) == USER
+    assert "reason=not_yet_valid" in caplog.text
+    assert USER not in caplog.text
+    with pytest.raises(jwt.ImmatureSignatureError):
+        check(nbf=now + 30)
+    with pytest.raises(jwt.ExpiredSignatureError):
+        check(exp=now + 1)
+    with pytest.raises(jwt.InvalidAudienceError):
+        check(aud="anon")
 
 
 def test_verification_rotation_and_fallback():

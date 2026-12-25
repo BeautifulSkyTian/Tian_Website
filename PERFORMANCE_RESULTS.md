@@ -4,6 +4,26 @@ The [optimization brief](PERFORMANCE_OPTIMIZATION.md) targets admin latency and 
 
 ## Measurements
 
+### Monitoring pass
+
+Local optimized builds used the same loopback servers and 50 ms upstream delay in both runs. The enabled run exercised the actual queue and SQL batch function through a disposable PGlite process. Both runs used PGlite for the report and public reads. These local numbers are separate from the hosted public reads below.
+
+| Request | Collection off, warm median (ms) | Collection on, warm median (ms) | Difference (ms) |
+| --- | ---: | ---: | ---: |
+| Public projects API | 63 | 63 | 0 |
+| Homepage SSR | 78 | 79 | +1 |
+| Admin dashboard | 148 | 140 | −8 |
+| Monitoring | 147 | 142 | −5 |
+| Editor | 139 | 131 | −8 |
+| Documentation | 138 | 141 | +3 |
+| Sign-in | 151 | 155 | +4 |
+
+Each median uses five warm requests following one cold request. The monitoring page used two upstream calls for membership and the combined report. Public SSR has no synchronous telemetry writes. The differences include machine and scheduling noise. These samples exclude hydration, visitor event delivery, real TLS and pooler overhead, production database load and Storage. They do not establish a speedup or a production latency bound.
+
+Run `backend/.venv/Scripts/python.exe backend/tests/benchmark.py start` followed by the same command with `--monitoring`. Use `start --browser` for the disposable Edge workflow, including event delivery. The fixture overrides monitoring settings and uses temporary credentials. The separate `public` mode below contacts the configured Supabase project and was skipped for this pass.
+
+### Original optimization pass
+
 All times are milliseconds. Each warm result is the median of five consecutive requests after the first request for that operation.
 
 | Operation | Dev before | Dev after | Production build before | Production build after | Warm upstream requests before → after |

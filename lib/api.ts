@@ -36,7 +36,7 @@ export async function request(
       headers,
       redirect: "error",
       cache: "no-store",
-      signal: AbortSignal.timeout(30000),
+      signal: init.signal ?? AbortSignal.timeout(30000),
     });
   } catch {
     throw new ApiError(
@@ -55,6 +55,30 @@ export async function request(
     );
   }
   return response;
+}
+
+export function analyticsEnabled() {
+  return (
+    process.env.ANALYTICS_ENABLED === "true" &&
+    /^[a-zA-Z0-9_-]{43,128}$/.test(process.env.ANALYTICS_INGEST_KEY ?? "")
+  );
+}
+
+export async function ingest(event: {
+  id: string;
+  type: "view" | "resume";
+  page: string;
+}) {
+  if (!analyticsEnabled()) return;
+  await request("analytics/events", undefined, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Analytics-Key": process.env.ANALYTICS_INGEST_KEY!,
+    },
+    body: JSON.stringify(event),
+    signal: AbortSignal.timeout(3000),
+  });
 }
 
 export async function api<T>(

@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
-import { api, ApiError } from "../../../lib/api";
+import { api, ApiError, analyticsEnabled } from "../../../lib/api";
+import { Analytics } from "../../analytics";
 import type { Detail } from "../../../lib/types";
 import { Document } from "../../markdown";
 import { ProjectCard } from "../../cards";
@@ -35,6 +36,7 @@ export default async function ProjectPage({
       </Link>
       <ProjectCard project={project} slug={slug} detail />
       <Document source={project.content_markdown} />
+      {analyticsEnabled() && <Analytics page={"/projects/"+project.slug} />}
     </main>
   );
 }

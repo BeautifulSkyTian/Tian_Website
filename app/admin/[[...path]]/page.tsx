@@ -7,9 +7,15 @@ import type { Asset, Entry, Kind } from "../../../lib/types";
 
 import { ControlFeedback, Controls } from "../controls";
 import { Editor } from "../editor";
+import { monitoring, type Filters } from "../monitoring";
 
 const names = { projects: "Projects", experiences: "Experiences" };
-const links = { ...names, media: "Media", archive: "Archive" };
+const links = {
+  ...names,
+  media: "Media",
+  archive: "Archive",
+  monitoring: "Monitoring",
+};
 
 function List({
   entries,
@@ -135,18 +141,12 @@ async function screen(path: string[], token: string) {
           publish.
         </p>
         <div className="assets">
-          {[counts.projects, counts.experiences, counts.media].map(
-            (count, i) => (
-              <Link
-                className="panel entry"
-                key={i}
-                href={"/admin/" + Object.keys(links)[i]}
-              >
-                <h3>{Object.values(links)[i]}</h3>
-                <strong>{count} active →</strong>
-              </Link>
-            ),
-          )}
+          {(["projects", "experiences", "media"] as const).map((key) => (
+            <Link className="panel entry" key={key} href={"/admin/" + key}>
+              <h3>{links[key]}</h3>
+              <strong>{counts[key]} active →</strong>
+            </Link>
+          ))}
         </div>
       </>
     );
@@ -198,15 +198,16 @@ export default async function Dashboard({
   searchParams,
 }: {
   params: Promise<{ path?: string[] }>;
-  searchParams: Promise<{ saved?: string }>;
+  searchParams: Promise<Filters & { saved?: string }>;
 }) {
   const token = await protect();
   const { path = [] } = await params;
-  const { saved } = await searchParams;
+  const query = await searchParams;
+  const report = path.length === 1 && path[0] === "monitoring";
   let body;
   let ok = true;
   try {
-    body = await screen(path, token);
+    body = report ? await monitoring(token, query) : await screen(path, token);
   } catch (e) {
     if (!(e instanceof ApiError)) throw e;
     if (e.status === 401) redirect("/admin/login");
@@ -215,7 +216,12 @@ export default async function Dashboard({
     if (e.status === 404) notFound();
     body = (
       <p role="alert">
-        {e.message} <Link href="/admin">Try again</Link>
+        {report
+          ? e.reason
+            ? "API unreachable. Database and writer status unknown."
+            : "The API responded, but the database report is unavailable. Check the API and database logs."
+          : e.message}{" "}
+        <Link href={report ? "/admin/monitoring" : "/admin"}>Try again</Link>
       </p>
     );
   }
@@ -238,7 +244,7 @@ export default async function Dashboard({
         <SignOut />
       </nav>
       <ControlFeedback>{body}</ControlFeedback>
-      <Outcome key={saved} ok={ok} />
+      <Outcome key={report ? JSON.stringify(query) : query.saved} ok={ok} />
     </main>
   );
 }

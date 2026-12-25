@@ -4,7 +4,8 @@ import face from "./icon.png";
 import { contact, resumeUrl } from "./content";
 import { Navigation } from "./navigation";
 import { connection } from "next/server";
-import { api } from "../lib/api";
+import { api, analyticsEnabled } from "../lib/api";
+import { Analytics } from "./analytics";
 import type { Card, Job } from "../lib/types";
 import { ProjectCard, JobCard } from "./cards";
 
@@ -90,6 +91,7 @@ export default async function Home() {
           <a href="#top">Back to top <ArrowUp size={16}/></a>
         </div>
       </footer>
+      {analyticsEnabled() && <Analytics page="/" />}
     </div>
   );
 }

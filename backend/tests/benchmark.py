@@ -8,12 +8,14 @@ import asyncio
 import json
 import os
 import re
+import secrets
 import shutil
 import socket
 import statistics
 import sys
 import tempfile
 import time
+from contextlib import asynccontextmanager
 from pathlib import Path
 
 import httpx
@@ -31,6 +33,8 @@ UID = "b211d087-8454-4156-a719-5630cc7ce276"
 PROJECT = "f53f0ae4-0829-4a85-bd32-48ac10014d26"
 calls = []
 refreshes = []
+collect = "--monitoring" in sys.argv or "--browser" in sys.argv
+rpc_lock = asyncio.Lock()
 record = {
     "id": PROJECT,
     "slug": "fixture",
@@ -52,6 +56,67 @@ user = {
     "app_metadata": {},
     "user_metadata": {},
 }
+
+
+async def rpc(name, **args):
+    command = {
+        "name": name,
+        "args": args,
+        "authenticated": name in ("monitoring_report", "edit_entry"),
+    }
+    async with rpc_lock:
+        database.stdin.write((json.dumps(command) + "\n").encode())
+        result = json.loads(await database.stdout.readline())
+        assert "error" not in result, result
+        return result["result"]
+
+
+@asynccontextmanager
+async def isolated_monitoring():
+    global database
+    from app.telemetry import Worker
+
+    database = await asyncio.create_subprocess_exec(
+        "node",
+        "backend/tests/rpc.mjs",
+        cwd=ROOT,
+        stdin=asyncio.subprocess.PIPE,
+        stdout=asyncio.subprocess.PIPE,
+    )
+
+    async def write(self, batch, events):
+        await rpc(
+            "ingest", batch_id=str(batch), events=json.dumps(events), analytics=True
+        )
+
+    Worker.write = write
+    try:
+        await rpc(
+            "edit_entry",
+            resource="projects",
+            action="create",
+            item=PROJECT,
+            expected=0,
+            payload={
+                "slug": "fixture",
+                "title": "Fixture",
+                "description": "Example",
+                "has_detail_page": True,
+                "content_markdown": "# Test",
+            },
+        )
+        await rpc(
+            "edit_entry",
+            resource="projects",
+            action="publish",
+            item=PROJECT,
+            expected=1,
+        )
+        await rpc("monitoring_report", days=1)
+        yield
+    finally:
+        database.stdin.close()
+        await database.wait()
 
 
 @fixture.api_route("/{path:path}", methods=["GET", "POST", "HEAD"])
@@ -93,7 +158,11 @@ async def mock(path: str, request: Request, response: Response):
             "refresh_token": "fixture",
             "token_type": "bearer",
         }
+    if path.endswith("read_entries") and not request.headers.get("authorization"):
+        return await rpc("read_entries", **await request.json())
     assert request.headers.get("authorization", "").startswith("Bearer ")
+    if path.endswith("monitoring_report"):
+        return await rpc("monitoring_report", **await request.json())
     if path == "auth/v1/user":
         return user
     if path == "auth/v1/logout":
@@ -209,6 +278,7 @@ async def measure(client, mode):
     for label, path, expected in [
         ("login", "/admin/login", "/admin"),
         ("dashboard", "/admin", "Portfolio dashboard"),
+        ("monitoring", "/admin/monitoring", "Daily views"),
         ("editor", f"/admin/projects/{PROJECT}/edit", "Edit project"),
         ("documentation", f"/admin/projects/{PROJECT}/content", "Documentation"),
     ]:
@@ -246,9 +316,23 @@ async def measure(client, mode):
     assert r.status_code == 303 and r.headers["location"] == "/admin/login"
     assert "auth/v1/logout" in calls
     print("logout OK")
+    async with httpx.AsyncClient(base_url=BASE + "18080", trust_env=False) as public:
+        await measure(public, "public")
+    times = []
+    for _ in range(6):
+        start = time.perf_counter()
+        r = await client.get("/")
+        assert r.status_code == 200 and "ORION" in r.text
+        times.append(round(1000 * (time.perf_counter() - start)))
+    report("home SSR", times, [])
 
 
 async def main(mode):
+    os.environ.update(
+        MONITORING_ENABLED="false",
+        ANALYTICS_ENABLED="false",
+        MONITORING_DATABASE_URL="",
+    )
     if mode != "public":
         os.environ.update(
             APP_ENV="development",
@@ -258,6 +342,10 @@ async def main(mode):
             NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY="sb_publishable_fixture",
             FASTAPI_BASE_URL=BASE + "18080",
             NEXT_TELEMETRY_DISABLED="1",
+            MONITORING_ENABLED=str(collect).lower(),
+            ANALYTICS_ENABLED=str(collect).lower(),
+            ANALYTICS_ORIGIN=SITE,
+            ANALYTICS_INGEST_KEY=secrets.token_urlsafe(32),
         )
     from app.main import app
 
@@ -272,22 +360,20 @@ async def main(mode):
         return
     with socket.socket() as probe:
         probe.bind(("127.0.0.1", 34191))
-    # Never bake the fixture configuration into the normal production build.
-    if mode == "start":
-        cache = ROOT / ".next"
-        cache.mkdir(exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=cache, prefix="fixture-") as tmp:
-            work = Path(tmp)
-            for folder in ("app", "lib", "public"):
-                shutil.copytree(ROOT / folder, work / folder)
-            for name in ("next.config.ts", "tsconfig.json", "package.json", "proxy.ts"):
-                shutil.copyfile(ROOT / name, work / name)
-            await run_next(mode, app, work)
-    else:
-        await run_next(mode, app, ROOT)
+    # Keep disposable keys and the dev server lock out of the normal build.
+    cache = ROOT / ".next"
+    cache.mkdir(exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=cache, prefix="fixture-") as tmp:
+        work = Path(tmp)
+        for folder in ("app", "lib", "public"):
+            shutil.copytree(ROOT / folder, work / folder)
+        for name in ("next.config.ts", "tsconfig.json", "package.json", "proxy.ts"):
+            shutil.copyfile(ROOT / name, work / name)
+        async with isolated_monitoring():
+            await serve(mode, app, work)
 
 
-async def run_next(mode, app, work):
+async def serve(mode, app, work):
     cmd = ["node", str(ROOT / "node_modules/next/dist/bin/next")]
     if mode == "start":
         build = await asyncio.create_subprocess_exec(*cmd, "build", cwd=work)

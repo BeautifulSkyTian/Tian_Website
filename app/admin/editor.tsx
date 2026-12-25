@@ -86,7 +86,7 @@ export function Editor({
   const [saving, setSaving] = useState(false);
   const [uploading, setUploading] = useState(false);
   const busy = saving || uploading;
-  const savedNavigation = useLeaveGuard(dirty);
+  const savedNavigation = useLeaveGuard(dirty, busy);
   const [failure, fail] = useState<Failure>();
   const uploads = useRef<Uploads>(new Map());
   const createId = useRef("");

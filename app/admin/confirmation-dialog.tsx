@@ -1,5 +1,5 @@
 import { useId, useLayoutEffect, useRef } from "react";
-import { Archive, ClipboardCheck, Trash2 } from "lucide-react";
+import { Archive, ClipboardCheck, Trash2, TriangleAlert } from "lucide-react";
 
 export type Confirmation = {
   title: string;
@@ -10,7 +10,8 @@ export type Confirmation = {
 };
 
 type Props = Confirmation & {
-  subject: string;
+  subject?: string;
+  cancelLabel?: string;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -18,6 +19,7 @@ type Props = Confirmation & {
 // Mount only while a decision is pending. showModal keeps the page behind it inert.
 export function ConfirmationDialog({
   subject,
+  cancelLabel = "Cancel",
   title,
   description,
   reminders,
@@ -30,7 +32,7 @@ export function ConfirmationDialog({
   const id = useId();
   const Icon = {
     normal: ClipboardCheck,
-    warning: Archive,
+    warning: subject ? Archive : TriangleAlert,
     destructive: Trash2,
   }[severity];
 
@@ -53,7 +55,7 @@ export function ConfirmationDialog({
       className="confirmation"
       data-severity={severity}
       aria-labelledby={id + "-title"}
-      aria-describedby={id + "-subject " + id + "-description"}
+      aria-describedby={(subject ? id + "-subject " : "") + id + "-description"}
       onCancel={(event) => {
         event.preventDefault();
         decide(onCancel);
@@ -65,7 +67,7 @@ export function ConfirmationDialog({
         </span>
         <div>
           <h2 id={id + "-title"}>{title}</h2>
-          <strong id={id + "-subject"}>{subject}</strong>
+          {subject && <strong id={id + "-subject"}>{subject}</strong>}
         </div>
       </div>
       <p id={id + "-description"}>{description}</p>
@@ -81,7 +83,7 @@ export function ConfirmationDialog({
       ) : null}
       <div className="confirmation-actions">
         <button type="button" autoFocus onClick={() => decide(onCancel)}>
-          Cancel
+          {cancelLabel}
         </button>
         <button
           type="button"

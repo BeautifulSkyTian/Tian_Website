@@ -2,6 +2,8 @@
 
 import Image from "next/image";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { ConfirmationDialog } from "./confirmation-dialog";
 import {
   createContext,
   useContext,
@@ -20,14 +22,18 @@ const Navigation = createContext<{
   begin: (message?: string, path?: string) => void;
   finish: (ok: boolean) => void;
   saving: () => void;
-  dirty: (value: boolean) => void;
-  leave: () => boolean;
+  editor: (dirty: boolean, busy: boolean) => void;
+  guard: (resume: () => void) => boolean;
+  blocked: () => boolean;
+  historyGuard: (callback: ((event: PopStateEvent) => void) | null) => void;
 }>({
   begin: () => {},
   finish: () => {},
   saving: () => {},
-  dirty: () => {},
-  leave: () => true,
+  editor: () => {},
+  guard: () => false,
+  blocked: () => false,
+  historyGuard: () => {},
 });
 
 export function Mascot({ phase, message }: { phase: Phase; message: string }) {
@@ -73,6 +79,23 @@ export function Mascot({ phase, message }: { phase: Phase; message: string }) {
 // and destination. Only a successfully rendered page can finish the fill.
 export function AdminTransitions({ children }: { children: React.ReactNode }) {
   const dirty = useRef(false);
+  const busy = useRef(false);
+  const pending = useRef<(() => void) | null>(null);
+  const historyGuard = useRef<((event: PopStateEvent) => void) | null>(null);
+  // Install once, before the router's passive effect. An editor listener
+  // registered later can be removed by a synchronous history restore.
+  useLayoutEffect(() => {
+    const guard = (event: PopStateEvent) => historyGuard.current?.(event);
+    window.addEventListener("popstate", guard, true);
+    return () => window.removeEventListener("popstate", guard, true);
+  }, []);
+  const [asking, setAsking] = useState(false);
+  function decide(discard: boolean) {
+    const resume = pending.current;
+    pending.current = null;
+    setAsking(false);
+    if (discard && !busy.current) resume?.();
+  }
   const destination = useRef<string | null>(null);
   const [phase, setPhase] = useState<Phase>("idle");
   const [message, setMessage] = useState("Opening workspace…");
@@ -98,13 +121,22 @@ export function AdminTransitions({ children }: { children: React.ReactNode }) {
       saving() {
         setPhase("saving");
       },
-      dirty(value: boolean) {
+      editor(value: boolean, working: boolean) {
         dirty.current = value;
+        busy.current = working;
       },
-      leave() {
-        return (
-          !dirty.current || window.confirm("Discard your unsaved changes?")
-        );
+      blocked() {
+        return busy.current || !!pending.current;
+      },
+      historyGuard(callback: ((event: PopStateEvent) => void) | null) {
+        historyGuard.current = callback;
+      },
+      guard(resume: () => void) {
+        if (this.blocked()) return true;
+        if (!dirty.current) return false;
+        pending.current = resume;
+        setAsking(true);
+        return true;
       },
     }),
     [],
@@ -125,55 +157,94 @@ export function AdminTransitions({ children }: { children: React.ReactNode }) {
       <div className="cms-shell" data-operation={phase}>
         <div inert={phase === "pending"}>{children}</div>
         <Mascot phase={phase} message={message} />
+        {asking && (
+          <div className="cms" style={{ display: "contents" }}>
+            <ConfirmationDialog
+              title="Unsaved changes"
+              description="You have unsaved changes to this draft. Leaving this page will discard them. Your last saved draft and published version will remain unchanged."
+              severity="warning"
+              cancelLabel="Keep editing"
+              confirmLabel="Discard changes"
+              onCancel={() => decide(false)}
+              onConfirm={() => decide(true)}
+            />
+          </div>
+        )}
       </div>
     </Navigation.Provider>
   );
 }
 
-export function useLeaveGuard(dirty: boolean) {
+type HistoryNavigation = EventTarget & {
+  currentEntry?: { key: string; index: number };
+  traverseTo?: (key: string) => { finished: Promise<unknown> };
+};
+
+export function useLeaveGuard(dirty: boolean, busy: boolean) {
   const navigation = useContext(Navigation);
   useLayoutEffect(() => {
-    navigation.dirty(dirty);
-    if (!dirty) return;
+    navigation.editor(dirty, busy);
+    if (!dirty && !busy) return;
     const url = location.href;
 
     const state = history.state;
     // A same-document Back/Forward does not fire beforeunload or Link.onNavigate.
-    const historyNavigation = (window as Window & { navigation?: EventTarget })
-      .navigation;
-    let approved = false;
+    const historyNavigation = (
+      window as Window & { navigation?: HistoryNavigation }
+    ).navigation;
+    const origin = historyNavigation?.currentEntry;
+    let approved: string | undefined;
     function traverse(event: Event) {
       const move = event as Event & {
         navigationType: string;
-        destination: { sameDocument: boolean; url: string };
+        destination: { sameDocument: boolean; url: string; key: string };
       };
       if (
         move.navigationType !== "traverse" ||
         !move.destination.sameDocument ||
-        move.destination.url === url ||
-        !event.cancelable
+        !event.cancelable ||
+        !historyNavigation?.traverseTo ||
+        !origin
       )
         return;
-      approved = navigation.leave();
-      if (!approved) event.preventDefault();
+      const key = move.destination.key;
+      if (!key || key === origin.key || key === approved) return;
+      if (
+        navigation.guard(() => {
+          approved = key;
+          historyNavigation.traverseTo!(key).finished.catch(() => {
+            approved = undefined;
+          });
+        })
+      )
+        event.preventDefault();
     }
     historyNavigation?.addEventListener("navigate", traverse);
     function guard(event: PopStateEvent) {
-      if (approved) {
-        approved = false;
+      const current = historyNavigation?.currentEntry;
+      if (approved && current?.key === approved) {
+        approved = undefined;
         return;
       }
-      if (location.href === url || navigation.leave()) return;
+      if (location.href === url) return;
+      // popstate has already changed the history position. Never await a modal here.
+      if (
+        !navigation.blocked() &&
+        window.confirm("Discard your unsaved changes?")
+      )
+        return;
       event.stopImmediatePropagation();
-      history.pushState(state, "", url);
+      if (current && origin && current.index !== origin.index)
+        history.go(origin.index - current.index);
+      else history.pushState(state, "", url);
     }
-    window.addEventListener("popstate", guard, { capture: true });
+    navigation.historyGuard(guard);
     return () => {
       historyNavigation?.removeEventListener("navigate", traverse);
-      navigation.dirty(false);
-      window.removeEventListener("popstate", guard, true);
+      navigation.editor(false, false);
+      navigation.historyGuard(null);
     };
-  }, [dirty, navigation]);
+  }, [dirty, busy, navigation]);
   return navigation.saving;
 }
 
@@ -184,27 +255,39 @@ export function AdminLink({
   href: string;
 }) {
   const navigation = useContext(Navigation);
+  const router = useRouter();
+  function start() {
+    const { pathname } = new URL(href, location.href);
+    if (pathname !== location.pathname && pathname.startsWith("/admin"))
+      navigation.begin(
+        pathname.endsWith("/content")
+          ? "Opening documentation…"
+          : /\/(edit|new)$/.test(pathname)
+            ? "Opening editor…"
+            : pathname === "/admin"
+              ? "Opening dashboard…"
+              : "Opening workspace…",
+        pathname,
+      );
+  }
   return (
     <Link
       {...props}
       href={href}
       prefetch={false}
       onNavigate={(event) => {
-        if (!navigation.leave()) {
+        if (
+          navigation.guard(() => {
+            start();
+            const options = { scroll: props.scroll };
+            if (props.replace) router.replace(href, options);
+            else router.push(href, options);
+          })
+        ) {
           event.preventDefault();
           return;
         }
-        if (href !== location.pathname && href.startsWith("/admin"))
-          navigation.begin(
-            href.endsWith("/content")
-              ? "Opening documentation…"
-              : /\/(edit|new)$/.test(href)
-                ? "Opening editor…"
-                : href === "/admin"
-                  ? "Opening dashboard…"
-                  : "Opening workspace…",
-            href,
-          );
+        start();
       }}
     />
   );
@@ -226,11 +309,25 @@ export function LoginButton() {
 
 export function SignOut() {
   const navigation = useContext(Navigation);
+  const resuming = useRef(false);
   return (
     <form
       action={logout}
       onSubmit={(e) => {
-        if (!navigation.leave()) e.preventDefault();
+        const form = e.currentTarget;
+        if (
+          !resuming.current &&
+          navigation.guard(() => {
+            resuming.current = true;
+            try {
+              form.requestSubmit();
+            } finally {
+              resuming.current = false;
+            }
+          })
+        )
+          e.preventDefault();
+        else navigation.begin("Signing out…", "/admin/login");
       }}
     >
       <button>Sign out</button>

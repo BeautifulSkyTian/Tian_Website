@@ -43,3 +43,55 @@ export type Asset = {
   created_at: string;
 };
 export type Failure = { message: string; fields?: Record<string, string> };
+
+type TimedEvent = { id: string; occurred_at: string };
+type Endpoint = { method: string; route_key: string; duration_ms: number };
+export type Report = {
+  updated: string;
+  health: {
+    checked: string;
+    database: "healthy";
+    writer: "healthy" | "unknown" | "disabled" | "degraded";
+    last_flush: string | null;
+    analytics: boolean;
+  };
+  entries: {
+    kind: Kind;
+    draft: number;
+    published: number;
+    pending: number;
+    archived: number;
+  }[];
+  media: {
+    state: Asset["state"];
+    archived: boolean;
+    count: number;
+    bytes: number;
+  }[];
+  daily: {
+    day: string;
+    views: number | null;
+    projects: number | null;
+    clicks: number | null;
+  }[];
+  pages: { page_key: string; views: number }[];
+  routes: (Endpoint & {
+    requests: number;
+    success: number;
+    redirects: number;
+    client_errors: number;
+    server_errors: number;
+  })[];
+  requests: number | null;
+  error_percent: number | null;
+  mean_ms: number | null;
+  activity: (TimedEvent & {
+    action: string;
+    resource: string;
+    item_id: string;
+    revision: number | null;
+  })[];
+  errors: (TimedEvent & Endpoint & { status: number; category: string })[];
+  next_activity: string | null;
+  next_errors: string | null;
+};

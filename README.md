@@ -12,7 +12,7 @@ python -m venv backend/.venv
 backend/.venv/Scripts/python.exe -m pip install -r backend/requirements.txt
 ```
 
-The current workspace has local configuration for **BeautifulSkyTian's Project** in **Personal Website**. This is a hosted development database. Changes made in the local CMS persist in that project.
+The current workspace points to **BeautifulSkyTian's Project** in **Personal Website**. This is the **live database**. Changes made in the local CMS affect the deployed site. Use the disposable fixtures for tests and keep collection disabled locally.
 
 On a fresh checkout, copy [the frontend example](.env.example) to `.env.local` and [the API example](backend/.env.example) to `backend/.env`. Fill in the same Supabase project URL and publishable key in both files. Keep `FASTAPI_BASE_URL=http://127.0.0.1:8000` and the private bucket name `portfolio-media`. Both local configuration files are ignored by Git. Keep database passwords, service keys, user tokens and passwords out of source control and frontend variables.
 
@@ -32,7 +32,7 @@ Open the [portfolio](http://127.0.0.1:3000/), [admin sign-in](http://127.0.0.1:3
 
 ## Supabase setup
 
-The three [migrations](supabase/migrations) and [seed](supabase/seed.sql) have already run on the selected development project. For a **new, empty** Supabase project, apply the migrations in filename order, then run the seed once. The seed supplies four projects and one experience. It skips existing IDs but can recreate a permanently deleted seed entry.
+The four [migrations](supabase/migrations), including [private monitoring](supabase/migrations/20261225023429_private_monitoring.sql), are applied to the live project. The original seed has already run. See the [monitoring runbook](MONITORING.md) before enabling optional collection. For a **new, empty** Supabase project, apply reviewed migrations in filename order, then run the seed once. The seed supplies four projects and one experience. It skips existing IDs but can recreate a permanently deleted seed entry.
 
 ### Set up the single administrator
 
@@ -69,6 +69,12 @@ The development project publishes an ES256 key. Both servers expect this algorit
 - Upload still PNG, JPEG or WebP images up to 3 MiB and 16 megapixels. FastAPI validates and re-encodes each as WebP. Next.js accepts 4 MB action bodies for multipart overhead. Images stream through visibility-checked public or admin routes. The site stores stable IDs and issues no signed URLs.
 - The database retains images referenced by drafts, retained snapshots and archived entries. Replacing the last reference archives the old image. Failed saves attempt to archive new, unused uploads and restore them on retry. If you abandon an edit or lose connectivity, review **Media** for unattached or interrupted uploads. Archive unused files there. Retry incomplete physical deletion in **Archive**. Only unreferenced, archived images can be permanently removed.
 
+## Unsaved edits and monitoring
+
+The CMS prompts before leaving an edited card or Markdown draft, including sign-out. **Keep editing** and Escape retain local changes. **Discard changes** proceeds once without saving, publishing or deleting uploads. A save or upload blocks conflicting navigation. In browsers with cancellable same-document [Navigation API traversal](https://developer.mozilla.org/en-US/docs/Web/API/Navigation/traverseTo), Back and Forward resume by history entry key. Other traversals can require synchronous confirmation. A browser can still show or suppress its own [unload prompt](https://developer.mozilla.org/en-US/docs/Web/API/Window/beforeunload_event) on refresh, tab close or document departure.
+
+Open [Monitoring](http://127.0.0.1:3000/admin/monitoring) after signing in. The report uses UTC and defaults to the last seven calendar days. Inventory and committed activity require the new migration. Background metrics and anonymous observations start disabled. Follow [setup, privacy and verification](MONITORING.md) before enabling either.
+
 ## Verification
 
 Run from the repository root with both sets of dependencies installed. The database tests apply the migrations and seed to an isolated PostgreSQL instance in memory. The Python integration test uses that same setup with a simulated Auth identity. These checks do not edit hosted data.
@@ -84,7 +90,7 @@ Push-Location backend
 Pop-Location
 ```
 
-For a live development check, sign in as the verified admin. Create a temporary draft, upload a thumbnail and save Markdown. Confirm the draft is hidden in a signed-out browser. Publish with details enabled and refresh the public page. Edit the draft again and check that the published version is unchanged. Unpublish and confirm the detail page and exclusive image are inaccessible. Test archive, restore and sign-out. Limit cleanup to temporary test records.
+For a manual check on a separate test project, sign in as the verified admin. Create a temporary draft, upload a thumbnail and save Markdown. Confirm the draft is hidden in a signed-out browser. Publish with details enabled and refresh the public page. Edit the draft again and check that the published version is unchanged. Unpublish and confirm the detail page and exclusive image are inaccessible. Test archive, restore and sign-out. Limit cleanup to temporary test records.
 
 ## Before publishing
 

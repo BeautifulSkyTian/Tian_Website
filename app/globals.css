@@ -28,6 +28,7 @@ button { color: inherit; background: none; border: 0; cursor: pointer; }
 svg { flex: none; }
 strong { font-weight: 620; color: var(--ink); }
 .wrap { width: min(1080px, 88%); margin-inline: auto; }
+.analytics-notice { display: block; width: min(780px, 88%); margin: 24px auto; color: var(--muted); text-align: center; }
 
 header {
   position: sticky;

@@ -117,6 +117,7 @@ header.compact { z-index: 1; }
 .marker .right { right: 0; }
 .marker .left { left: 0; }
 @media (prefers-reduced-motion: no-preference) {
+  .meter:is([data-pose="left"],[data-pose="right"]) .marker::before { height: 21px; }
   .meter:is([data-pose="left"],[data-pose="right"]) .idle { display: none; }
   [data-pose="left"] .marker .left, [data-pose="right"] .marker .right { display: block; }
 }

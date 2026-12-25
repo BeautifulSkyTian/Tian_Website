@@ -59,7 +59,7 @@ export default async function Home() {
             </div>
           </div>
           <figure>
-            <Image src="/mascot-hero.webp" width={1200} height={800} alt="A cream fox in a golden hoodie coding with Toronto’s skyline behind it" preload unoptimized />
+            <Image src="/mascot-hero.webp" width={1200} height={800} alt="Ember, a fox boy in an oversized black sweater, coding against the Toronto skyline" preload unoptimized />
             <figcaption><MapPin size={16}/> Toronto, Canada</figcaption>
           </figure>
         </section>

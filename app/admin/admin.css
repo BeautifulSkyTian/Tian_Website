@@ -505,7 +505,7 @@ html:has(.confirmation:modal) {
     }
   }
 }
-/* Keep the paws on the fill edge by moving one element with its marker. */
+/* Keep Ember's hands on the fill edge as the marker moves. */
 .cms-loader {
   position: fixed;
   inset: 0;
@@ -542,6 +542,11 @@ html:has(.confirmation:modal) {
 }
 .cms-fill .marker {
   left: 100%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .cms-fill .marker::before {
+    height: 28px;
+  }
 }
 .cms-fill .idle {
   display: none;

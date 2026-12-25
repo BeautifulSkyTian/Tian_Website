@@ -1,3 +1,4 @@
+import type { Metadata } from "next";
 import Image from "next/image";
 import { ArrowUp, FileText, Mail, MapPin } from "lucide-react";
 import face from "./icon.png";
@@ -8,6 +9,22 @@ import { api, analyticsEnabled } from "../lib/api";
 import { Analytics } from "./analytics";
 import type { Card, Job } from "../lib/types";
 import { ProjectCard, JobCard } from "./cards";
+
+export const metadata: Metadata = {
+  openGraph: {
+    type: "website",
+    url: "https://www.tianqipan.ca/",
+    images: [
+      {
+        url: "https://www.tianqipan.ca/tianqi-pan-ember.png",
+        type: "image/png",
+        width: 1200,
+        height: 627,
+        alt: "Tianqi Pan’s software engineering and AI portfolio, featuring Ember coding against the Toronto skyline.",
+      },
+    ],
+  },
+};
 
 function Contacts() {
   const icons = {
